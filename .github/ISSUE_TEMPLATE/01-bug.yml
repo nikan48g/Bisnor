@@ -1,0 +1,33 @@
+name: گزارش باگ
+description: وقتی بخشی از بیسنور درست کار نمی‌کند، مشکل را گزارش کن.
+title: "[باگ] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه مشکلی پیش آمد؟
+      description: بگو چه انتظاری داشتی و در عمل چه اتفاقی افتاد.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: چطور دوباره مشکل را ببینیم؟
+      placeholder: |
+        ۱. بیسنور را باز کن.
+        ۲. به بخش ... برو.
+        ۳. روی ... بزن.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: نسخهٔ بیسنور و محیط اجرا
+      placeholder: برای نمونه، بیسنور ۵٫۵٫۰ روی اندروید ۱۴
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: پیام خطا یا تصویر
+      description: در صورت امکان پیام خطا یا اسکرین‌شات بفرست و اطلاعات شخصی را از آن پاک کن.

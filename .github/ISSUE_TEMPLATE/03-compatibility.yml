@@ -1,0 +1,30 @@
+name: مشکل نصب یا سازگاری دستگاه
+description: برای خطای نصب، اجرا نشدن برنامه یا ناسازگاری با دستگاه و کنترل تلویزیون.
+title: "[سازگاری] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: مدل دستگاه و نسخهٔ سیستم‌عامل
+      placeholder: برای نمونه، مدل تلویزیون و نسخهٔ Android TV یا Tizen
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: نسخهٔ بیسنور و منبع دریافت
+      placeholder: برای نمونه، نسخهٔ ۵٫۵٫۰ از GitHub یا Orion Store
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: مشکل در کدام مرحله رخ داد؟
+      description: بگو مشکل هنگام نصب، باز کردن برنامه یا کار با دستگاه و کنترل پیش آمد. متن دقیق خطا را هم بنویس.
+    validations:
+      required: true
+  - type: input
+    id: asset
+    attributes:
+      label: نام فایل نصب یا معماری دستگاه، اگر می‌دانی
+      placeholder: برای نمونه، فایل APK عمومی یا x86_64

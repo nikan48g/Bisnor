@@ -1,0 +1,23 @@
+name: پیشنهاد قابلیت
+description: ایده‌ای برای یک قابلیت تازه یا بهتر شدن تجربهٔ استفاده از بیسنور داری؟
+title: "[پیشنهاد] "
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: می‌خواهی چه کاری راحت‌تر شود؟
+      description: بگو در چه موقعیتی به این قابلیت نیاز داری.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: پیشنهادت چیست؟
+      description: توضیح بده دوست داری قابلیت چطور کار کند. اگر طرح یا نمونه‌ای داری، همین‌جا بگذار.
+    validations:
+      required: true
+  - type: input
+    id: platforms
+    attributes:
+      label: پلتفرم مدنظر
+      placeholder: اندروید، ویندوز، لینوکس، وب، Tizen یا همه

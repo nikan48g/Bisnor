@@ -22,13 +22,13 @@
   </header>
   <main id="main">
     <section class="hero wrap">
-      <div class="intro">
-        <p class="kicker">فیلم و سریال، به زبان خودمون</p>
-        <h1>تماشا<br>بدون مرز</h1>
-        <p class="lead">بیسنور یه برنامهٔ رایگان و متن‌بازه برای پیدا کردن و تماشای فیلم و سریال. فیلم امشبت رو پیدا کن و فردا از همون‌جا ادامه بده.</p>
+      <div class="intro" data-enter>
+        <p class="kicker">بیسنور · تماشا بدون مرز</p>
+        <h1>فیلم و سریال،<br>با رابط فارسی</h1>
+        <p class="lead">فیلم امشبت رو پیدا کن و فردا از همون‌جا ادامه بده. بیسنور رایگان و متن‌بازه.</p>
         <div class="actions">
-          <a class="button primary" href="#downloads">دانلود بیسنور <span aria-hidden="true">↓</span></a>
-          <a class="button glass" href="https://github.com/nikan48g/Bisnor" lang="en">GitHub ↗</a>
+            <a class="button primary" href="#downloads">دانلود بیسنور <span aria-hidden="true">↓</span></a>
+            <a class="text-link" href="https://github.com/nikan48g/Bisnor">کد در <bdi lang="en">GitHub</bdi></a>
         </div>
       </div>
       <div class="screen hero-screen">
@@ -41,7 +41,7 @@
           <img src="assets/explore.webp" alt="صفحهٔ جست‌وجو و مرور فیلم‌ها در بیسنور" width="1080" height="1960" loading="lazy">
         </div>
         <div>
-          <h2>از پیدا کردن فیلم تا قسمت بعدی</h2>
+          <h2>از جست‌وجو تا قسمت بعد</h2>
           <dl>
             <dt>جست‌وجو و کشف</dt><dd>با اسم، ژانر یا بازیگر بگرد و از پیشنهادها ایده بگیر.</dd>
             <dt>علاقه‌مندی‌ها و ادامهٔ تماشا</dt><dd>فیلم‌ها رو برای بعد کنار بذار و با حسابت فهرست رو بین دستگاه‌ها همگام کن.</dd>
@@ -51,39 +51,55 @@
       </div>
     </section>
     <section class="wrap downloads" id="downloads">
-      <p class="kicker">دریافت نسخهٔ <bdi id="release-version">5.5.0</bdi></p>
-      <h2>بیسنور روی دستگاه شما</h2>
-      <div class="platforms">
-        <article>
-          <h3>اندروید</h3>
-          <p>اندروید ۷ به بالا · فایل APK عمومی</p>
-          <a class="button primary" id="android-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Android-5.5.0-universal.apk">دانلود APK ↓</a>
-          <a class="orion" href="https://rookieenough.github.io/Orion-Data/app/?id=bisnor">
-            <img src="assets/orion-badge.png" alt="دریافت بیسنور از Orion Store" width="1402" height="399" loading="lazy">
-          </a>
-        </article>
-        <article>
-          <h3>ویندوز</h3>
-          <p>نصب‌کنندهٔ ۶۴ بیتی</p>
-          <a class="button glass" id="windows-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-5.5.0-win-x64.exe">دانلود ویندوز ↓</a>
-        </article>
-        <article>
-          <h3>لینوکس</h3>
-          <p>بستهٔ فشردهٔ نسخهٔ دسکتاپ</p>
-          <a class="button glass" id="linux-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Linux-5.5.0.tar.gz">دانلود لینوکس ↓</a>
-        </article>
-        <article>
-          <h3>وب</h3>
-          <p>نسخهٔ آزمایشی برای مرورگر، از جمله آیفون</p>
-          <a class="button glass" href="https://bisnor-pwa.drive-storage-hnn.workers.dev/">باز کردن نسخهٔ وب ↗</a>
-        </article>
-      </div>
-      <p class="release"><a href="https://github.com/nikan48g/Bisnor/releases/latest">آخرین ریلیس در GitHub و فایل‌های دیگر ↗</a></p>
+      <p class="kicker">نسخهٔ <bdi id="release-version">۵٫۵٫۰</bdi></p>
+      <h2>دانلود بیسنور</h2>
+      <ul class="platforms">
+        <li>
+          <div class="platform-info">
+            <h3>اندروید</h3>
+            <p>اندروید ۷ به بالا · <bdi lang="en">APK</bdi> عمومی</p>
+          </div>
+          <div class="platform-actions">
+            <a class="button primary" id="android-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Android-5.5.0-universal.apk">دانلود <bdi lang="en">APK</bdi></a>
+            <a class="orion" href="https://rookieenough.github.io/Orion-Data/app/?id=bisnor">
+              <img src="assets/orion-badge.png" alt="دریافت بیسنور از Orion Store" width="1402" height="399" loading="lazy">
+            </a>
+          </div>
+        </li>
+        <li>
+          <div class="platform-info">
+            <h3>ویندوز</h3>
+            <p>نصب‌کنندهٔ ۶۴ بیتی</p>
+          </div>
+          <div class="platform-actions">
+            <a class="button secondary" id="windows-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-5.5.0-win-x64.exe">دانلود ویندوز</a>
+          </div>
+        </li>
+        <li>
+          <div class="platform-info">
+            <h3>لینوکس</h3>
+            <p>بستهٔ فشردهٔ نسخهٔ دسکتاپ</p>
+          </div>
+          <div class="platform-actions">
+            <a class="button secondary" id="linux-download" href="https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Linux-5.5.0.tar.gz">دانلود لینوکس</a>
+          </div>
+        </li>
+        <li>
+          <div class="platform-info">
+            <h3>وب</h3>
+            <p>نسخهٔ آزمایشی برای مرورگر، از جمله آیفون</p>
+          </div>
+          <div class="platform-actions">
+            <a class="button secondary" href="https://bisnor-pwa.drive-storage-hnn.workers.dev/">باز کردن نسخهٔ وب</a>
+          </div>
+        </li>
+      </ul>
+      <p class="release"><a href="https://github.com/nikan48g/Bisnor/releases/latest">فایل‌های دیگر در <bdi lang="en">GitHub</bdi></a></p>
     </section>
   </main>
   <footer class="wrap">
-    <p>ساخته‌شده با ❤️ توسط HNN · مجوز MIT</p>
-    <a href="https://github.com/nikan48g/Bisnor/issues">گزارش مشکل ↗</a>
+    <p>ساختهٔ <bdi lang="en">HNN</bdi> · مجوز <bdi lang="en">MIT</bdi></p>
+    <a href="https://github.com/nikan48g/Bisnor/issues">گزارش مشکل</a>
   </footer>
 </body>
 </html>

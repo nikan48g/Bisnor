@@ -22,7 +22,9 @@ async function updateDownloads() {
   for (const [platform, url] of downloads) {
     document.getElementById(`${platform}-download`).href = url;
   }
-  document.getElementById("release-version").textContent = version;
+  const digits = new Intl.NumberFormat("fa-IR", { useGrouping: false });
+  document.getElementById("release-version").textContent =
+    version.split(".").map(part => digits.format(Number(part))).join("٫");
 }
 
 updateDownloads().catch(() => {

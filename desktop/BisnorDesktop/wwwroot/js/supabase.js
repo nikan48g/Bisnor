@@ -203,9 +203,15 @@ class SupabaseAuthService {
         let pendingFactorId = null;
         try {
             if (!factor) {
+                const abandoned = (user.factors || []).filter(({ status, factor_type, friendly_name }) =>
+                    status === "unverified" && factor_type === "totp" && friendly_name === "Bisnor");
+                for (const previous of abandoned) {
+                    const removal = await this.authFetch("/auth/v1/factors/" + encodeURIComponent(previous.id), { method: "DELETE" });
+                    if (!removal.ok && removal.status !== 404) return { error: "پاک‌سازی راه‌اندازی نیمه‌کاره انجام نشد." };
+                }
                 const enrolled = await this.authFetch("/auth/v1/factors", {
                     method: "POST", headers: json,
-                    body: JSON.stringify({ factor_type: "totp", issuer: "Bisnor" })
+                    body: JSON.stringify({ factor_type: "totp", issuer: "Bisnor", friendly_name: "Bisnor" })
                 });
                 if (!enrolled.ok) return { error: "ساخت کلید Authenticator انجام نشد." };
                 factor = await enrolled.json();

@@ -473,8 +473,20 @@ object SupabaseManager {
         try {
             var enrollment: TotpEnrollment? = null
             val factor = existingFactor ?: run {
+                val factors = user.optJSONArray("factors") ?: JSONArray()
+                for (index in 0 until factors.length()) {
+                    val previous = factors.optJSONObject(index) ?: continue
+                    if (previous.optString("status") != "unverified" ||
+                        previous.optString("factor_type") != "totp" ||
+                        previous.optString("friendly_name") != "Bisnor"
+                    ) continue
+                    val (removed, _) = executeRequest(c, "/auth/v1/factors/${previous.optString("id")}", "DELETE", useAuthToken = true)
+                    if (removed !in 200..299 && removed != 404) {
+                        return@withContext TotpSetupResult.Failure(R.string.auth_totp_not_completed)
+                    }
+                }
                 val (enrolled, rawFactor) = executeRequest(c, "/auth/v1/factors", "POST",
-                    JSONObject().put("factor_type", "totp").put("issuer", "Bisnor"), true)
+                    JSONObject().put("factor_type", "totp").put("issuer", "Bisnor").put("friendly_name", "Bisnor"), true)
                 val details = if (enrolled in 200..299) runCatching { JSONObject(rawFactor) }.getOrNull() else null
                 val id = details?.optString("id")?.takeIf { it.isNotBlank() }
                     ?: return@withContext TotpSetupResult.Failure(R.string.auth_totp_not_completed)

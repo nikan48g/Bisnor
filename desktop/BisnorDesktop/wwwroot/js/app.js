@@ -3129,7 +3129,8 @@ class BisnorApp {
         const markup = enrollment?.qr_code || "";
         const embeddedSvg = markup.startsWith("data:image/svg+xml;utf-8,")
             ? markup.slice("data:image/svg+xml;utf-8,".length) : markup;
-        if (embeddedSvg.startsWith("<svg")) qr.src = "data:image/svg+xml," + encodeURIComponent(embeddedSvg);
+        const svgStart = embeddedSvg.indexOf("<svg");
+        if (svgStart >= 0) qr.src = "data:image/svg+xml," + encodeURIComponent(embeddedSvg.slice(svgStart));
         else if (/^data:image\/svg\+xml;utf-8,%3csvg/i.test(markup)) qr.src = markup;
         qr.hidden = !qr.hasAttribute("src");
         copy.hidden = !enrollment?.secret;

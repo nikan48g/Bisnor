@@ -32,9 +32,11 @@ import com.hnn.bisnor.ui.adapter.PersonSearchAdapter
 import com.hnn.bisnor.ui.adapter.RealMediaAdapter
 import com.hnn.bisnor.ui.detail.DetailActivity
 import com.hnn.bisnor.ui.person.PersonActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ExploreFragment : Fragment() {
 
@@ -46,6 +48,7 @@ class ExploreFragment : Fragment() {
     private lateinit var historyManager: PlaybackHistoryManager
     private var searchJob: Job? = null
     private var performJob: Job? = null
+    private var localJob: Job? = null
     private var searchSeq = 0
     private var allLoaded = listOf<RealMedia>()
 
@@ -89,12 +92,11 @@ class ExploreFragment : Fragment() {
         binding.etSearch.addTextChangedListener { text ->
             val q = text?.toString()?.trim() ?: ""
             binding.btnClearSearch.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
-            // Local matches are painted on the same keystroke; the network gets a debounce.
             ++searchSeq
             performJob?.cancel()
             showLocalResults(q)
             searchJob?.cancel()
-            searchJob = lifecycleScope.launch {
+            searchJob = viewLifecycleOwner.lifecycleScope.launch {
                 delay(350)
                 performSearch(q)
             }
@@ -161,20 +163,22 @@ class ExploreFragment : Fragment() {
     }
 
     private fun showLocalResults(query: String) {
-        if (_binding == null) return
-        bindPeople(query)
-        if (query.isBlank()) return
-        val local = runCatching { RealMediaRepository.localSearch(query) }.getOrDefault(emptyList())
-        if (local.isEmpty()) return
-        allLoaded = local
-        filterList()
+        localJob?.cancel()
+        val seq = searchSeq
+        localJob = viewLifecycleOwner.lifecycleScope.launch {
+            val (local, people) = withContext(Dispatchers.Default) {
+                RealMediaRepository.localSearch(query) to PersonIndex.search(query, limit = 10)
+            }
+            if (_binding == null || seq != searchSeq) return@launch
+            bindPeople(people)
+            if (local.isNotEmpty()) {
+                allLoaded = local
+                filterList()
+            }
+        }
     }
 
-    /** People strip: the local credit index answers on the same keystroke, no request. */
-    private fun bindPeople(query: String) {
-        if (_binding == null) return
-        val people = if (query.isBlank()) emptyList()
-        else runCatching { PersonIndex.search(query, limit = 10) }.getOrDefault(emptyList())
+    private fun bindPeople(people: List<PersonIndex.Entry>) {
         peopleAdapter.updateData(people)
         val visible = people.isNotEmpty()
         binding.layoutPeopleResults.visibility = if (visible) View.VISIBLE else View.GONE
@@ -201,19 +205,25 @@ class ExploreFragment : Fragment() {
 
     private fun performSearch(query: String) {
         if (_binding == null) return
+        searchJob?.cancel()
+        localJob?.cancel()
         binding.progressSearch.visibility = View.VISIBLE
         binding.layoutEmptyResults.visibility = View.GONE
         // Only the latest search may publish: a slow default-catalog load must never
         // overwrite the results of a query typed after it.
         val seq = ++searchSeq
         performJob?.cancel()
-        performJob = lifecycleScope.launch {
+        performJob = viewLifecycleOwner.lifecycleScope.launch {
             val list = runCatching { RealMediaRepository.search(query) }.getOrDefault(emptyList())
             if (_binding == null || seq != searchSeq) return@launch
             binding.progressSearch.visibility = View.GONE
             allLoaded = list
-            PersonIndex.rememberAll(list)
-            bindPeople(query)
+            val people = withContext(Dispatchers.Default) {
+                PersonIndex.rememberAll(list)
+                PersonIndex.search(query, limit = 10)
+            }
+            if (_binding == null || seq != searchSeq) return@launch
+            bindPeople(people)
             filterList()
         }
     }
@@ -580,6 +590,8 @@ class ExploreFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         searchJob?.cancel()
+        localJob?.cancel()
+        performJob?.cancel()
         _binding = null
     }
 }

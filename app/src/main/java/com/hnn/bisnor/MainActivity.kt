@@ -71,7 +71,9 @@ class MainActivity : AppCompatActivity() {
 
     /** Home draws its hero edge-to-edge under the status bar; other tabs start below it (and the top bar). */
     private fun applyTopInset() {
-        binding.fragmentContainer.updatePadding(top = if (activeTag == TAG_HOME) 0 else topInset + topNavSpace)
+        val container = binding.fragmentContainer
+        val padding = if (activeTag == TAG_HOME) 0 else topInset + topNavSpace
+        if (container.paddingTop != padding) container.updatePadding(top = padding)
     }
 
     private fun placeNavOnTop() {
@@ -290,7 +292,7 @@ class MainActivity : AppCompatActivity() {
         // Never commit during/after state saving: back or a config change can
         // land here while the host is being torn down.
         if (fm.isStateSaved || isFinishing || isDestroyed) return true
-        fm.beginTransaction().apply {
+        fm.beginTransaction().setReorderingAllowed(true).apply {
             for (t in listOf(TAG_HOME, TAG_EXPLORE, TAG_LIBRARY, TAG_PROFILE)) {
                 val f = fm.findFragmentByTag(t) ?: continue
                 if (t == tag) show(f) else hide(f)

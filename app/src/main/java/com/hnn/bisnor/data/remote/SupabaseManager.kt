@@ -78,7 +78,7 @@ class AuthManager(private val context: Context) {
         prefs.edit().clear().apply()
     }
 
-    suspend fun register(username: String, password: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+    suspend fun register(username: String, password: String, avatarId: String = userAvatarId): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val cleanUser = username.trim().lowercase()
         val cleanPass = password.trim()
 
@@ -89,8 +89,9 @@ class AuthManager(private val context: Context) {
             return@withContext Pair(false, Tr.s(R.string.s_6c62242))
         }
 
-        val (ok, message) = SupabaseManager.signUp(context, cleanUser, cleanPass, userAvatarId)
+        val (ok, message) = SupabaseManager.signUp(context, cleanUser, cleanPass, avatarId)
         if (ok) {
+            userAvatarId = avatarId
             currentUsername = cleanUser
             if (SupabaseManager.claimLegacyAccount(context, cleanUser, cleanPass)) {
                 SupabaseManager.fetchProfile(context)?.let { mergeCloudIntoLocal(context, it) }
@@ -102,7 +103,7 @@ class AuthManager(private val context: Context) {
         }
     }
 
-    suspend fun login(username: String, password: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+    suspend fun login(username: String, password: String, askTotp: suspend () -> String?): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val cleanUser = username.trim().lowercase()
         val cleanPass = password.trim()
 
@@ -110,7 +111,7 @@ class AuthManager(private val context: Context) {
             return@withContext Pair(false, Tr.s(R.string.s_22a2d66))
         }
 
-        val (ok, message) = SupabaseManager.signIn(context, cleanUser, cleanPass)
+        val (ok, message) = SupabaseManager.signIn(context, cleanUser, cleanPass, askTotp)
         if (!ok) {
             return@withContext Pair(false, message)
         }
@@ -320,12 +321,13 @@ object SupabaseManager {
         path: String,
         method: String = "GET",
         payload: JSONObject? = null,
-        useAuthToken: Boolean = false
+        useAuthToken: Boolean = false,
+        tokenOverride: String? = null
     ): Pair<Int, String> {
         if (url.isEmpty() || anonKey.isEmpty()) return Pair(500, "")
 
         val authToken = if (useAuthToken) sessionPrefs(c).getString("token", "") ?: "" else ""
-        val bearerToken = if (authToken.isNotBlank()) authToken else anonKey
+        val bearerToken = tokenOverride ?: authToken.ifBlank { anonKey }
 
         val requestBuilder = Request.Builder()
             .url("${url}${path}")
@@ -336,6 +338,7 @@ object SupabaseManager {
         when (method) {
             "POST" -> requestBuilder.post(body ?: "".toRequestBody(jsonMediaType))
             "PATCH" -> requestBuilder.patch(body ?: "".toRequestBody(jsonMediaType))
+            "DELETE" -> requestBuilder.delete()
             else -> requestBuilder.get()
         }
 
@@ -397,29 +400,116 @@ object SupabaseManager {
             }
         }
 
-    suspend fun signIn(c: Context, username: String, pass: String): Pair<Boolean, String> =
-        withContext(Dispatchers.IO) {
-            try {
-                val email = usernameToEmail(username)
-                val body = JSONObject().apply {
-                    put("email", email)
-                    put("password", pass)
-                }
+    suspend fun signIn(
+        c: Context,
+        username: String,
+        pass: String,
+        askTotp: suspend () -> String?
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("email", usernameToEmail(username)).put("password", pass)
+        val (status, response) = executeRequest(c, "/auth/v1/token?grant_type=password", "POST", body)
+        if (status !in 200..299) return@withContext false to Tr.s(R.string.s_e2db820)
+        val session = runCatching { JSONObject(response) }.getOrNull()
+            ?: return@withContext false to Tr.s(R.string.s_fa6920c)
+        val token = session.optString("access_token")
+        if (token.isBlank()) return@withContext false to Tr.s(R.string.s_fa6920c)
+        val (userStatus, rawUser) = executeRequest(c, "/auth/v1/user", tokenOverride = token)
+        if (userStatus !in 200..299) return@withContext false to Tr.s(R.string.s_fa6920c)
+        val user = runCatching { JSONObject(rawUser) }.getOrNull()
+            ?: return@withContext false to Tr.s(R.string.s_fa6920c)
+        val factor = verifiedTotp(user)
+        val authenticated = if (factor != null) {
+            val code = askTotp() ?: return@withContext false to ""
+            verifyTotp(c, factor, code, token)
+                ?.apply { put("user", user) }
+                ?: return@withContext false to Tr.s(R.string.auth_totp_invalid)
+        } else session
+        if (saveSession(c, authenticated.toString())) true to Tr.s(R.string.s_da89da9)
+        else false to Tr.s(R.string.s_fa6920c)
+    }
 
-                val (code, responseStr) = executeRequest(c, "/auth/v1/token?grant_type=password", "POST", body, useAuthToken = false)
-                if (code in 200..299) {
-                    val saved = saveSession(c, responseStr)
-                    if (saved) {
-                        Pair(true, Tr.s(R.string.s_da89da9))
-                    } else {
-                        Pair(false, Tr.s(R.string.s_fa6920c))
-                    }
-                } else {
-                    Pair(false, Tr.s(R.string.s_e2db820))
-                }
-            } catch (e: Exception) {
-                Pair(false, Tr.s(R.string.s_5ba3f87, e.message))
+    private fun verifiedTotp(user: JSONObject): String? {
+        val factors = user.optJSONArray("factors") ?: return null
+        return (0 until factors.length()).mapNotNull { factors.optJSONObject(it) }
+            .firstOrNull { it.optString("factor_type") == "totp" && it.optString("status") == "verified" }
+            ?.optString("id")?.takeIf { it.isNotBlank() }
+    }
+
+    private fun verifyTotp(c: Context, factor: String, code: String, token: String): JSONObject? {
+        if (!code.matches(Regex("[0-9]{6}")) || token.isBlank()) return null
+        val path = "/auth/v1/factors/$factor"
+        val (challenged, challengeBody) = executeRequest(c, "$path/challenge", "POST", JSONObject(), tokenOverride = token)
+        if (challenged !in 200..299) return null
+        val challenge = runCatching { JSONObject(challengeBody).optString("id") }.getOrNull()
+        if (challenge.isNullOrBlank()) return null
+        val body = JSONObject().put("challenge_id", challenge).put("code", code)
+        val (verified, response) = executeRequest(c, "$path/verify", "POST", body, tokenOverride = token)
+        return if (verified in 200..299) runCatching { JSONObject(response) }.getOrNull() else null
+    }
+
+    data class TotpEnrollment(val secret: String, val uri: String)
+
+    sealed interface TotpSetupResult {
+        data object Cancelled : TotpSetupResult
+        data class Failure(val messageRes: Int) : TotpSetupResult
+        data class Success(val codes: List<String>) : TotpSetupResult
+    }
+
+    suspend fun setupTotpAndIssueCodes(
+        c: Context,
+        askCode: suspend (TotpEnrollment?) -> String?
+    ): TotpSetupResult = withContext(Dispatchers.IO) {
+        val (status, rawUser) = executeRequest(c, "/auth/v1/user", useAuthToken = true)
+        val user = if (status in 200..299) runCatching { JSONObject(rawUser) }.getOrNull() else null
+        if (user == null) return@withContext TotpSetupResult.Failure(
+            if (status == 401) R.string.auth_totp_sign_in_again else R.string.auth_totp_not_completed
+        )
+        val (ready, availability) = executeRequest(c, "/rest/v1/rpc/account_security_setup_available", "POST", JSONObject(), true)
+        if (ready !in 200..299 || availability.trim() != "true") return@withContext TotpSetupResult.Failure(R.string.auth_totp_service_unavailable)
+
+        val existingFactor = verifiedTotp(user)
+        var newFactor: String? = null
+        var verified = false
+        try {
+            var enrollment: TotpEnrollment? = null
+            val factor = existingFactor ?: run {
+                val (enrolled, rawFactor) = executeRequest(c, "/auth/v1/factors", "POST",
+                    JSONObject().put("factor_type", "totp").put("issuer", "Bisnor"), true)
+                val details = if (enrolled in 200..299) runCatching { JSONObject(rawFactor) }.getOrNull() else null
+                val id = details?.optString("id")?.takeIf { it.isNotBlank() }
+                    ?: return@withContext TotpSetupResult.Failure(R.string.auth_totp_not_completed)
+                newFactor = id
+                val totp = details.optJSONObject("totp")
+                val secret = totp?.optString("secret").orEmpty()
+                if (secret.isBlank()) return@withContext TotpSetupResult.Failure(R.string.auth_totp_not_completed)
+                enrollment = TotpEnrollment(secret, totp?.optString("uri").orEmpty())
+                id
             }
+            val code = askCode(enrollment) ?: return@withContext TotpSetupResult.Cancelled
+            val token = sessionPrefs(c).getString("token", "").orEmpty()
+            val updated = verifyTotp(c, factor, code, token)?.apply { put("user", user) }
+                ?: return@withContext TotpSetupResult.Failure(R.string.auth_totp_invalid)
+            verified = true
+            if (!saveSession(c, updated.toString())) {
+                return@withContext TotpSetupResult.Failure(R.string.auth_totp_sign_in_again)
+            }
+            val (issued, rawCodes) = executeRequest(c, "/rest/v1/rpc/issue_account_recovery_codes", "POST", JSONObject(), true)
+            val codes = if (issued in 200..299) runCatching {
+                val list = JSONArray(rawCodes)
+                (0 until list.length()).map { list.getString(it) }.takeIf { it.isNotEmpty() }
+            }.getOrNull() else null
+            if (codes == null) TotpSetupResult.Failure(R.string.auth_totp_codes_unavailable)
+            else TotpSetupResult.Success(codes)
+        } finally {
+            if (!verified) newFactor?.let { executeRequest(c, "/auth/v1/factors/$it", "DELETE", useAuthToken = true) }
+        }
+    }
+
+    suspend fun recoverPassword(c: Context, username: String, code: String, password: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val body = JSONObject().put("username", username).put("code", code).put("password", password)
+            val (status, response) = executeRequest(c, "/functions/v1/recover-account", "POST", body)
+            status in 200..299 && runCatching { JSONObject(response).optBoolean("success") }.getOrDefault(false)
         }
 
     suspend fun claimLegacyAccount(c: Context, username: String, pass: String): Boolean =

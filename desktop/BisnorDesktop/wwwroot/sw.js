@@ -1,4 +1,4 @@
-const CACHE = "bisnor-shell-v15";
+const CACHE = "bisnor-shell-v18";
 const SHELL = [
   "./",
   "index.html",

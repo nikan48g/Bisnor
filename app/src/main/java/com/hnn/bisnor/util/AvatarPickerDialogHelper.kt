@@ -20,7 +20,13 @@ object AvatarPickerDialogHelper {
         context: Context,
         authManager: AuthManager,
         onAvatarSelected: (FunnyAvatar) -> Unit
-    ) {
+    ) = show(context, authManager.userAvatarId) { avatar ->
+        authManager.userAvatarId = avatar.id
+        authManager.updateAvatarUrl("")
+        onAvatarSelected(avatar)
+    }
+
+    fun show(context: Context, selectedId: String, onAvatarSelected: (FunnyAvatar) -> Unit) {
         val dialog = BottomSheetDialog(context)
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_select_avatar, null)
 
@@ -30,8 +36,7 @@ object AvatarPickerDialogHelper {
         val btnConfirm = dialogView.findViewById<MaterialButton>(R.id.btn_confirm_avatar)
 
         val avatars = AuthManager.FUNNY_AVATARS
-        var currentSelectedId = authManager.userAvatarId
-        var selectedAvatar = avatars.find { it.id == currentSelectedId } ?: avatars.first()
+        var selectedAvatar = avatars.find { it.id == selectedId } ?: avatars.first()
 
         fun updateLivePreview(avatar: FunnyAvatar) {
             imgPreview.setImageResource(avatar.drawableRes)
@@ -55,13 +60,16 @@ object AvatarPickerDialogHelper {
 
                 val isSelected = avatar.id == selectedAvatar.id
                 holder.viewHalo.visibility = if (isSelected) View.VISIBLE else View.GONE
-                holder.itemView.scaleX = if (isSelected) 1.08f else 0.95f
-                holder.itemView.scaleY = if (isSelected) 1.08f else 0.95f
+                holder.itemView.isSelected = isSelected
 
                 holder.itemView.setOnClickListener {
-                    selectedAvatar = avatar
-                    updateLivePreview(selectedAvatar)
-                    notifyDataSetChanged()
+                    if (selectedAvatar.id != avatar.id) {
+                        val previous = avatars.indexOf(selectedAvatar)
+                        selectedAvatar = avatar
+                        updateLivePreview(avatar)
+                        notifyItemChanged(previous)
+                        notifyItemChanged(position)
+                    }
                 }
             }
         }
@@ -70,8 +78,6 @@ object AvatarPickerDialogHelper {
         recycler.adapter = adapter
 
         btnConfirm.setOnClickListener {
-            authManager.userAvatarId = selectedAvatar.id
-            authManager.updateAvatarUrl("") // Clear remote URL so local character avatar displays
             onAvatarSelected(selectedAvatar)
             dialog.dismiss()
         }

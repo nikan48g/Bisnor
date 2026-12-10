@@ -14,26 +14,30 @@
 
 <div dir="rtl">
 
-## 📦 دانلود بیسنور ۵٫۵٫۰
+## 📦 دانلود بیسنور ۶٫۰٫۰
 
 | پلتفرم | وضعیت و دریافت |
 | --- | --- |
-| اندروید ۷ به بالا | [دانلود APK عمومی](https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Android-5.5.0-universal.apk) |
-| ویندوز ۶۴ بیتی | [دانلود نصب‌کننده](https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-5.5.0-win-x64.exe) |
-| لینوکس | [دانلود بستهٔ دسکتاپ](https://github.com/nikan48g/Bisnor/releases/download/v5.5.0/Bisnor-Linux-5.5.0.tar.gz) |
+| اندروید ۷ به بالا | [دانلود APK عمومی](https://github.com/nikan48g/Bisnor/releases/download/v6.0.0/Bisnor-Android-6.0.0-universal.apk) |
+| ویندوز ۶۴ بیتی | [دانلود نصب‌کننده](https://github.com/nikan48g/Bisnor/releases/download/v6.0.0/Bisnor-6.0.0-win-x64.exe) |
+| لینوکس | [دانلود بستهٔ دسکتاپ](https://github.com/nikan48g/Bisnor/releases/download/v6.0.0/Bisnor-Linux-6.0.0.tar.gz) |
 | وب، از جمله آیفون | [باز کردن نسخهٔ آزمایشی در مرورگر](https://bisnor-pwa.drive-storage-hnn.workers.dev/) |
 | تلویزیون سامسونگ، Tizen | [کد نسخهٔ آزمایشی](tizen-tv/) |
 
 <a href="https://rookieenough.github.io/Orion-Data/app/?id=bisnor"><img src="site/assets/orion-badge.png" alt="دریافت بیسنور از Orion Store" width="160"></a>
 
-فایل‌های مخصوص معماری‌های دیگر اندروید و چک‌سام‌ها در [ریلیس ۵٫۵٫۰](https://github.com/nikan48g/Bisnor/releases/tag/v5.5.0) هستند. وضعیت سازگاری اندروید تی‌وی در [ایشوی ۱۶](https://github.com/nikan48g/Bisnor/issues/16) پیگیری می‌شود.
+فایل‌های مخصوص معماری‌های دیگر اندروید و چک‌سام‌ها در [ریلیس ۶٫۰٫۰](https://github.com/nikan48g/Bisnor/releases/tag/v6.0.0) هستند. وضعیت سازگاری اندروید تی‌وی در [ایشوی ۱۶](https://github.com/nikan48g/Bisnor/issues/16) پیگیری می‌شود.
 
 ## 🎬 با بیسنور چی کار می‌شه کرد؟
 
 - بین فیلم‌ها و سریال‌ها بگرد، از شیر مرغ تا جون آدمیزاد! با اسم، ژانر یا بازیگر جست‌وجو کن.
 - علاقه‌مندی‌ها رو نگه دار و با حساب کاربری بین دستگاه‌ها همگام کن.
 - زیرنویس رو تنظیم کن، خودکار برو قسمت بعد یا برای بعد دانلود کن.
-- تو نسخهٔ ۵٫۵٫۰ می‌تونی اسم بازیگر و عوامل رو جست‌وجو کنی و صفحهٔ آثارشون رو ببینی. فهرست افراد با باز کردن جزئیات فیلم‌ها کامل‌تر می‌شه. فارسی هم زبان پیش‌فرض نصب تازه‌ست.
+- می‌تونی اسم بازیگر و عوامل رو جست‌وجو کنی و صفحهٔ آثارشون رو ببینی. فهرست افراد با باز کردن جزئیات فیلم‌ها کامل‌تر می‌شه. فارسی هم زبان پیش‌فرض نصب تازه‌ست.
+
+## 🔐 امنیت حساب
+
+فعال‌سازی Authenticator از ثبت‌نام یا تنظیمات حساب در دسترس است. پس از فعال‌سازی، کد شش‌رقمی برای ورود لازم است. کدهای یک‌بارمصرف بازیابی را هنگام راه‌اندازی در جای امن نگه دار.
 
 ## 🤝 ساخت و مشارکت
 

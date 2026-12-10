@@ -87,13 +87,17 @@ class ExploreFragment : Fragment() {
             LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         binding.recyclerPeopleResults.adapter = peopleAdapter
         binding.recyclerPeopleResults.itemAnimator = null
-        com.hnn.bisnor.util.HeaderAutoHide.attach(binding.root as android.view.ViewGroup, binding.recyclerSearchResults.parent as android.view.View, listOf(binding.recyclerSearchResults))
+
+        binding.etSearch.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) binding.progressSearch.visibility = View.GONE
+        }
 
         binding.etSearch.addTextChangedListener { text ->
             val q = text?.toString()?.trim() ?: ""
             binding.btnClearSearch.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
             ++searchSeq
             performJob?.cancel()
+            binding.progressSearch.visibility = View.GONE
             showLocalResults(q)
             searchJob?.cancel()
             searchJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -207,7 +211,8 @@ class ExploreFragment : Fragment() {
         if (_binding == null) return
         searchJob?.cancel()
         localJob?.cancel()
-        binding.progressSearch.visibility = View.VISIBLE
+        binding.progressSearch.visibility =
+            if (query.isBlank() && !binding.etSearch.hasFocus()) View.VISIBLE else View.GONE
         binding.layoutEmptyResults.visibility = View.GONE
         // Only the latest search may publish: a slow default-catalog load must never
         // overwrite the results of a query typed after it.

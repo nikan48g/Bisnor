@@ -212,38 +212,6 @@
                     </div>
                 </div>
 
-                <!-- Real activity statistics (local watch history only) -->
-                <div class="profile-stats-row">
-                    <div class="profile-stat">
-                        <span id="profile-stat-movies" class="profile-stat-value">۰</span>
-                        <span class="profile-stat-label">فیلم</span>
-                    </div>
-                    <div class="profile-stat">
-                        <span id="profile-stat-series" class="profile-stat-value">۰</span>
-                        <span class="profile-stat-label">سریال</span>
-                    </div>
-                    <div class="profile-stat">
-                        <span id="profile-stat-hours" class="profile-stat-value">۰</span>
-                        <span class="profile-stat-label">ساعت تماشا</span>
-                    </div>
-                </div>
-
-                <div class="settings-group glass-panel heatmap-card">
-                    <div class="panel-header-flex">
-                        <span class="group-inner-title">فعالیت تماشا</span>
-                        <span class="tag-pill" id="profile-heatmap-range">بر اساس آخرین فعالیت‌ها</span>
-                    </div>
-                    <div id="profile-heatmap" class="profile-heatmap"></div>
-                    <div class="heatmap-footer">
-                        <span id="profile-heatmap-total">هنوز فعالیتی ثبت نشده</span>
-                        <span class="heatmap-legend">کم
-                            <i class="heat-cell level-1"></i><i class="heat-cell level-2"></i>
-                            <i class="heat-cell level-3"></i><i class="heat-cell level-4"></i>
-                            زیاد
-                        </span>
-                    </div>
-                </div>
-
                 <div id="profile-continue-section" class="content-section" style="display:none;">
                     <div class="section-header"><span class="section-title">در حال تماشا</span></div>
                     <div id="profile-continue-row" class="media-row horizontal-scroll"></div>
@@ -263,6 +231,8 @@
                     </div>
 
                     <div class="setting-divider"></div>
+
+                    <button id="profile-security" class="btn-tonal-sm" type="button" hidden>تأیید دومرحله‌ای و کدهای بازیابی</button>
 
                     <div id="profile-row-settings" class="setting-item clickable-row">
                         <div class="setting-icon-box">
@@ -683,11 +653,30 @@
                         <input type="password" id="auth-password" required placeholder="حداقل ۸ کاراکتر">
                     </div>
                     
+                    <label id="auth-totp-signup-label" hidden>
+                        <input type="checkbox" id="auth-totp-signup"> فعال‌سازی تأیید دومرحله‌ای پس از ثبت‌نام
+                    </label>
+                    <button type="button" id="btn-auth-recover" class="auth-switch-btn">رمز عبور را فراموش کرده‌ام</button>
+
                     <button type="submit" id="btn-submit-auth" class="btn-primary-gradient auth-submit-btn">ورود به حساب</button>
                     <button type="button" id="btn-switch-auth-mode" class="auth-switch-btn">حساب کاربری ندارید؟ ثبت‌نام امن</button>
                 </form>
             </div>
         </div>
+
+        <dialog id="account-security-dialog" class="glass-panel" dir="rtl">
+            <form method="dialog" class="auth-form">
+                <h3 id="account-security-title">امنیت حساب</h3>
+                <p id="account-security-message"></p>
+                <img id="account-security-qr" width="168" height="168" alt="کد QR برای Google Authenticator" hidden>
+                <pre id="account-security-values" dir="ltr" hidden></pre>
+                <button id="account-security-copy" type="button" class="auth-switch-btn" hidden>کپی کلید راه‌اندازی</button>
+                <small id="account-security-copy-status" role="status"></small>
+                <div id="account-security-fields"></div>
+                <button value="submit" class="btn-primary-gradient">تأیید</button>
+                <button value="cancel" class="auth-switch-btn" formnovalidate>بستن</button>
+            </form>
+        </dialog>
 
         <!-- AVATAR PICKER MODAL (11 Characters with Live Preview) -->
         <div id="modal-avatar-picker" class="avatar-picker-overlay" style="display: none;">

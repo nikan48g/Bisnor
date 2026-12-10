@@ -12,12 +12,12 @@ const EDGE_TTL_SECONDS = 300;
 
 // Only the endpoints the web/desktop client actually calls, so the worker
 // cannot be repurposed as an open proxy into the database.
-const SUPABASE_ALLOWED = /^\/sb\/(?:auth\/v1\/(?:token|signup|logout)|rest\/v1\/profiles)$/;
+const SUPABASE_ALLOWED = /^\/sb\/(?:auth\/v1\/(?:token|signup|logout|user|factors(?:\/[0-9a-f-]{36}(?:\/(?:challenge|verify))?)?)|rest\/v1\/(?:profiles|rpc\/(?:issue_account_recovery_codes|account_security_setup_available))|functions\/v1\/recover-account)$/;
 const SUPABASE_MAX_BODY_BYTES = 256 * 1024;
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, prefer, accept, range, if-range, x-client-info, platform",
-  "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Access-Control-Max-Age": "86400"
 };
 
@@ -170,14 +170,18 @@ async function proxySupabase(request: Request, url: URL, env: Env): Promise<Resp
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
     return Response.json({ error: "auth temporarily unavailable" }, { status: 503, headers: CORS_HEADERS });
   }
-  const methodAllowed = url.pathname.startsWith("/sb/auth/")
-    ? request.method === "POST"
-    : ["GET", "POST", "PATCH"].includes(request.method);
+  const methodAllowed = url.pathname === "/sb/auth/v1/user"
+    ? request.method === "GET"
+    : url.pathname === "/sb/rest/v1/profiles"
+      ? ["GET", "POST", "PATCH"].includes(request.method)
+      : /^\/sb\/auth\/v1\/factors\/[0-9a-f-]{36}$/.test(url.pathname)
+        ? request.method === "DELETE"
+        : request.method === "POST";
   if (!methodAllowed) {
     return Response.json({ error: "unsupported auth request" }, { status: 405, headers: CORS_HEADERS });
   }
 
-  const body = ["GET", "HEAD"].includes(request.method) ? null : await request.arrayBuffer();
+  const body = ["GET", "HEAD", "DELETE"].includes(request.method) ? null : await request.arrayBuffer();
   if (body && body.byteLength > SUPABASE_MAX_BODY_BYTES) {
     return Response.json({ error: "payload too large" }, { status: 413, headers: CORS_HEADERS });
   }

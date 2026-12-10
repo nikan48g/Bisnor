@@ -1,5 +1,7 @@
 /** Bisnor Auth + profile sync, aligned with Android's Supabase Auth flow. */
-const BISNOR_WORKER_BASE = "https://bisnor-pwa.drive-storage-hnn.workers.dev";
+const BISNOR_WORKER_BASE = location.hostname === "bisnor-account-staging.drive-storage-hnn.workers.dev"
+    ? location.origin
+    : "https://bisnor-pwa.drive-storage-hnn.workers.dev";
 // Supabase is always reached through the worker, which attaches the project key
 // server-side, so no database credential ships in the client bundle. Using the worker
 // URL unconditionally also keeps login working when the shell is hosted elsewhere
@@ -134,7 +136,7 @@ class SupabaseAuthService {
         } catch (_) { return { success: false, message: "خطا در ارتباط با سرور بیسنور." }; }
     }
 
-    async login(username, password) {
+    async login(username, password, askCode) {
         const cleanUser = (username || "").trim().toLowerCase();
         if (!cleanUser || !(password || "").trim()) return { success: false, message: "نام کاربری و رمز عبور را وارد کنید." };
         try {
@@ -143,10 +145,102 @@ class SupabaseAuthService {
                 body: JSON.stringify({ email: this.usernameToEmail(cleanUser), password })
             });
             const payload = await response.json().catch(() => ({}));
-            if (!response.ok || !this.saveSession(payload, cleanUser)) return { success: false, message: "نام کاربری یا رمز عبور نادرست است." };
+            if (!response.ok || !payload.access_token || !payload.user?.id) {
+                return { success: false, message: "نام کاربری یا رمز عبور نادرست است." };
+            }
+            const userResponse = await fetch(SUPABASE_CONFIG.url + "/auth/v1/user", {
+                headers: { Authorization: `Bearer ${payload.access_token}` }, signal: this.timeoutSignal()
+            });
+            if (!userResponse.ok) return { success: false, message: "وضعیت امنیت حساب قابل بررسی نیست." };
+            const user = await userResponse.json();
+            const factor = this.verifiedTotp(user);
+            const code = factor ? await askCode() : null;
+            if (factor && code === null) return { success: false, cancelled: true };
+            const authenticated = factor
+                ? await this.verifyTotp(factor.id, code, payload.access_token, user)
+                : payload;
+            if (!authenticated || !this.saveSession(authenticated, cleanUser)) {
+                return { success: false, message: "تأیید کد Authenticator انجام نشد." };
+            }
             await this.syncDown();
             return { success: true, message: "ورود با موفقیت انجام شد!" };
         } catch (_) { return { success: false, message: "خطا در اتصال به اینترنت یا سرور ابری." }; }
+    }
+
+    verifiedTotp(user) {
+        return user.factors?.find(({ factor_type, status }) => factor_type === "totp" && status === "verified");
+    }
+
+    async verifyTotp(factorId, code, token, user) {
+        if (!/^[0-9]{6}$/.test(code || "")) return null;
+        const path = `/auth/v1/factors/${encodeURIComponent(factorId)}`;
+        const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+        const challenge = await fetch(SUPABASE_CONFIG.url + path + "/challenge", {
+            method: "POST", headers, body: "{}", signal: this.timeoutSignal()
+        });
+        if (!challenge.ok) return null;
+        const { id } = await challenge.json();
+        if (!id) return null;
+        const verify = await fetch(SUPABASE_CONFIG.url + path + "/verify", {
+            method: "POST", headers, body: JSON.stringify({ challenge_id: id, code }),
+            signal: this.timeoutSignal()
+        });
+        if (!verify.ok) return null;
+        return { ...await verify.json(), user };
+    }
+
+    async setupTotpAndIssueCodes(askCode) {
+        const response = await this.authFetch("/auth/v1/user");
+        if (!response.ok) return { error: "برای تنظیم امنیت حساب دوباره وارد شو." };
+        const user = await response.json();
+        const json = { "Content-Type": "application/json" };
+        const ready = await this.authFetch("/rest/v1/rpc/account_security_setup_available", {
+            method: "POST", headers: json, body: "{}"
+        });
+        if (!ready.ok || await ready.json() !== true) return { error: "سرویس کد بازیابی در این محیط در دسترس نیست. تأیید دومرحله‌ای فعال نشد." };
+
+        let factor = this.verifiedTotp(user);
+        let pendingFactorId = null;
+        try {
+            if (!factor) {
+                const enrolled = await this.authFetch("/auth/v1/factors", {
+                    method: "POST", headers: json,
+                    body: JSON.stringify({ factor_type: "totp", issuer: "Bisnor" })
+                });
+                if (!enrolled.ok) return { error: "ساخت کلید Authenticator انجام نشد." };
+                factor = await enrolled.json();
+                pendingFactorId = factor.id;
+                if (!factor.totp?.secret) return { error: "کلید Authenticator دریافت نشد." };
+            }
+            const code = await askCode(pendingFactorId ? factor.totp : null);
+            if (code === null) return { cancelled: true };
+            const session = await this.verifyTotp(factor.id, code, this.getToken(), user);
+            if (!session) return { error: "کد Authenticator تأیید نشد." };
+            pendingFactorId = null;
+            if (!this.saveSession(session, this.getUsername(), this.getAvatarId())) {
+                return { error: "برای تنظیم امنیت حساب دوباره وارد شو." };
+            }
+            const issued = await this.authFetch("/rest/v1/rpc/issue_account_recovery_codes", {
+                method: "POST", headers: json, body: "{}"
+            });
+            const codes = issued.ok ? await issued.json() : null;
+            if (Array.isArray(codes) && codes.length) return { codes };
+            return { error: "کد Authenticator تأیید شد، اما کدهای بازیابی ساخته نشدند. دوباره تلاش کن." };
+        } finally {
+            if (pendingFactorId) {
+                await this.authFetch("/auth/v1/factors/" + encodeURIComponent(pendingFactorId), {
+                    method: "DELETE"
+                }).catch(() => {});
+            }
+        }
+    }
+
+    async recoverPassword(username, code, password) {
+        const response = await fetch(SUPABASE_CONFIG.url + "/functions/v1/recover-account", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, code, password }), signal: this.timeoutSignal()
+        });
+        return response.ok && (await response.json()).success === true;
     }
 
     async ensureProfile(username, avatarId) {

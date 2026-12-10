@@ -1,115 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="20dp">
+    android:layout_height="wrap_content">
 
-    <TextView
-        android:id="@+id/tv_auth_dialog_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:fontFamily="?attr/appFontBold"
-        android:text="@string/s_bc08f6a"
-        android:textColor="@color/on_surface"
-        android:textSize="18sp" />
-
-    <!-- Avatar Selection Section (Shown during Register) -->
     <LinearLayout
-        android:id="@+id/layout_avatar_picker"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:padding="20dp">
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="?attr/appFontMedium"
-            android:text="@string/s_2b7e16b"
-            android:textColor="@color/on_surface_variant"
-            android:textSize="12sp" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recycler_signup_avatars"
-            android:layout_width="match_parent"
-            android:layout_height="188dp"
-            android:layout_marginTop="2dp"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:scrollbars="none" />
-
-        <TextView
-            android:id="@+id/tv_signup_avatar_name"
+            android:id="@+id/tv_auth_dialog_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="?attr/appFontBold"
-            android:gravity="center"
-            android:textColor="@color/primary"
-            android:textSize="13sp" />
+            android:text="@string/s_bc08f6a"
+            android:textColor="@color/on_surface"
+            android:textSize="18sp" />
+
+        <!-- Avatar Selection Section (Shown during Register) -->
+        <LinearLayout
+            android:id="@+id/layout_avatar_picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/img_signup_avatar"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center_horizontal"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                app:shapeAppearance="@style/ShapeAppearance.Bisnor.Pill" />
+
+            <TextView
+                android:id="@+id/tv_signup_avatar_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="?attr/appFontMedium"
+                android:gravity="center"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_signup_choose_avatar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/s_2b7e16b"
+                app:cornerRadius="16dp" />
+        </LinearLayout>
+
+        <!-- Username Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_username"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="@string/s_b8a9ec7"
+            app:boxCornerRadiusBottomEnd="16dp"
+            app:boxCornerRadiusBottomStart="16dp"
+            app:boxCornerRadiusTopEnd="16dp"
+            app:boxCornerRadiusTopStart="16dp">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_auth_username"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="?attr/appFontMedium"
+                android:inputType="textNoSuggestions"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+
+        <!-- Password Input -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_password"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="@string/s_6814380"
+            app:boxCornerRadiusBottomEnd="16dp"
+            app:boxCornerRadiusBottomStart="16dp"
+            app:boxCornerRadiusTopEnd="16dp"
+            app:boxCornerRadiusTopStart="16dp"
+            app:endIconMode="password_toggle">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_auth_password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="?attr/appFontMedium"
+                android:inputType="textPassword"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_auth_forgot"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/auth_forgot_password" />
+
+        <CheckBox
+            android:id="@+id/auth_enable_totp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/auth_totp_enable_signup"
+            android:visibility="gone" />
+
+        <!-- Primary Action Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_auth_submit"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:fontFamily="?attr/appFontBold"
+            android:text="@string/s_32a81e5"
+            app:backgroundTint="@color/primary"
+            app:cornerRadius="16dp" />
+
+        <!-- Toggle Mode Button (Register / Login) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_auth_switch_mode"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="?attr/appFontMedium"
+            android:text="@string/s_b38cc60"
+            android:textColor="@color/secondary" />
+
     </LinearLayout>
-
-    <!-- Username Input -->
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/til_username"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/s_b8a9ec7">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_auth_username"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="?attr/appFontMedium"
-            android:inputType="textNoSuggestions"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-
-    <!-- Password Input -->
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/til_password"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:hint="@string/s_6814380"
-        app:passwordToggleEnabled="true">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/et_auth_password"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="?attr/appFontMedium"
-            android:inputType="textPassword"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Primary Action Button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_auth_submit"
-        style="@style/Widget.Material3.Button"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="16dp"
-        android:fontFamily="?attr/appFontBold"
-        android:text="@string/s_32a81e5"
-        app:backgroundTint="@color/primary"
-        app:cornerRadius="12dp" />
-
-    <!-- Toggle Mode Button (Register / Login) -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btn_auth_switch_mode"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:fontFamily="?attr/appFontMedium"
-        android:text="@string/s_b38cc60"
-        android:textColor="@color/secondary" />
-
-</LinearLayout>
+</ScrollView>

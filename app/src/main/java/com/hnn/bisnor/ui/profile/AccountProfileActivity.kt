@@ -2,13 +2,8 @@ package com.hnn.bisnor.ui.profile
 
 import com.hnn.bisnor.util.Tr
 
-import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -19,11 +14,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.hnn.bisnor.R
 import com.hnn.bisnor.data.database.SmartTasteDatabase
 import com.hnn.bisnor.data.remote.AuthManager
-import com.hnn.bisnor.data.repository.RealMediaRepository
 import com.hnn.bisnor.databinding.ActivityAccountProfileBinding
-import com.hnn.bisnor.ui.detail.DetailActivity
 import com.hnn.bisnor.util.ThemeHelper
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -49,8 +41,6 @@ class AccountProfileActivity : AppCompatActivity() {
         setupProfileData()
         setupContentPreference()
         setupFavoriteGenres()
-        loadTasteStats()
-        loadMonthlyAnalytics()
 
         binding.btnSaveProfile.setOnClickListener {
             val newName = binding.etUsername.text?.toString()?.trim() ?: ""
@@ -68,19 +58,17 @@ class AccountProfileActivity : AppCompatActivity() {
             showAvatarSelectionDialog()
         }
 
-        binding.btnResetTaste.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
-                .setTitle(Tr.s(R.string.s_e8b7aae))
-                .setMessage(Tr.s(R.string.s_1c3523d))
-                .setPositiveButton(Tr.s(R.string.s_9bc22b6)) { _, _ ->
-                    tasteDb.resetLearnedTaste()
-                    loadTasteStats()
-                    loadMonthlyAnalytics()
-                    Toast.makeText(this, Tr.s(R.string.s_701ccde), Toast.LENGTH_SHORT).show()
+        binding.btnAccountSecurity.setOnClickListener {
+            binding.btnAccountSecurity.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    com.hnn.bisnor.util.AccountSecurityDialogs.setup(this@AccountProfileActivity, this).join()
+                } finally {
+                    binding.btnAccountSecurity.isEnabled = true
                 }
-                .setNegativeButton(Tr.s(R.string.s_c8d2a1f), null)
-                .show()
+            }
         }
+        binding.btnAccountSecurity.visibility = if (authManager.isLoggedIn) View.VISIBLE else View.GONE
 
         binding.btnProfileLogoutFull.setOnClickListener {
             MaterialAlertDialogBuilder(this)
@@ -131,66 +119,6 @@ class AccountProfileActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadTasteStats() {
-        binding.layoutGenreStats.removeAllViews()
-        val stats = tasteDb.getGenreStats()
-
-        if (stats.isEmpty()) {
-            val emptyTv = TextView(this).apply {
-                text = Tr.s(R.string.s_ae2f904)
-                setTextColor(getColor(R.color.on_surface_variant))
-                textSize = 12f
-                setPadding(0, 16, 0, 16)
-                gravity = android.view.Gravity.CENTER
-            }
-            binding.layoutGenreStats.addView(emptyTv)
-            return
-        }
-
-        for (stat in stats) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, 8, 0, 8)
-            }
-
-            val header = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-
-            val titleTv = TextView(this).apply {
-                text = stat.genreName
-                textSize = 13f
-                setTextColor(getColor(R.color.on_surface))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-
-            val pctTv = TextView(this).apply {
-                text = Tr.s(R.string.s_78efdc9, stat.percentage)
-                textSize = 12f
-                setTextColor(getColor(R.color.primary))
-            }
-
-            header.addView(titleTv)
-            header.addView(pctTv)
-
-            val pb = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                max = 100
-                progress = stat.percentage
-                progressDrawable = getDrawable(R.drawable.bg_capsule_progress)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    (10 * resources.displayMetrics.density).toInt()
-                ).apply {
-                    topMargin = (4 * resources.displayMetrics.density).toInt()
-                }
-            }
-
-            row.addView(header)
-            row.addView(pb)
-            binding.layoutGenreStats.addView(row)
-        }
-    }
-
     private fun setupContentPreference() {
         val currentPref = tasteDb.getContentTypePreference()
         when (currentPref) {
@@ -214,108 +142,6 @@ class AccountProfileActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
-        }
-    }
-
-    private fun loadMonthlyAnalytics() {
-        val monthly = tasteDb.getMonthlyStats()
-
-        // Movie Duration
-        val mMin = monthly.movieDurationMs / 1000 / 60
-        val mH = mMin / 60
-        val mR = mMin % 60
-        binding.tvMonthlyMovieHours.text = if (mH > 0) Tr.s(R.string.s_b780352, mH, mR) else if (mR > 0) Tr.s(R.string.s_b59d572, mR) else Tr.s(R.string.s_71aaadd)
-
-        // Series Duration
-        val sMin = monthly.seriesDurationMs / 1000 / 60
-        val sH = sMin / 60
-        val sR = sMin % 60
-        binding.tvMonthlySeriesHours.text = if (sH > 0) Tr.s(R.string.s_b780352, sH, sR) else if (sR > 0) Tr.s(R.string.s_b59d572, sR) else Tr.s(R.string.s_71aaadd)
-
-        // Data Usage
-        val bytes = monthly.totalDataUsageBytes
-        binding.tvMonthlyDataUsage.text = formatDataUsage(bytes)
-
-        // Visual Distribution Bar & Monthly List
-        binding.layoutGenreDistributionBar.removeAllViews()
-        binding.layoutMonthlyGenreList.removeAllViews()
-
-        val palette = listOf(
-            "#FFB86B", "#80D5DB", "#FFB4AB", "#9DF1F7",
-            "#FFD54F", "#B388FF", "#69F0AE", "#FF8A80", "#80CBC4"
-        )
-
-        if (monthly.genreStats.isEmpty()) {
-            val emptyTv = TextView(this).apply {
-                text = Tr.s(R.string.s_7013762)
-                setTextColor(getColor(R.color.on_surface_variant))
-                textSize = 11.5f
-                setPadding(0, 12, 0, 12)
-                gravity = android.view.Gravity.CENTER
-            }
-            binding.layoutMonthlyGenreList.addView(emptyTv)
-            return
-        }
-
-        monthly.genreStats.forEachIndexed { index, stat ->
-            val colorHex = palette[index % palette.size]
-            val colorInt = android.graphics.Color.parseColor(colorHex)
-
-            // Segment in distribution bar
-            val seg = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, stat.percentage.toFloat())
-                setBackgroundColor(colorInt)
-            }
-            binding.layoutGenreDistributionBar.addView(seg)
-
-            // Row in monthly list
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, 6, 0, 6)
-            }
-
-            val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    (10 * resources.displayMetrics.density).toInt(),
-                    (10 * resources.displayMetrics.density).toInt()
-                ).apply {
-                    marginEnd = (8 * resources.displayMetrics.density).toInt()
-                }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(colorInt)
-                }
-            }
-
-            val titleTv = TextView(this).apply {
-                text = stat.genreName
-                textSize = 12.5f
-                setTextColor(getColor(R.color.on_surface))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-
-            val pctTv = TextView(this).apply {
-                text = Tr.s(R.string.s_78efdc9, stat.percentage)
-                textSize = 12f
-                setTextColor(getColor(R.color.on_surface_variant))
-            }
-
-            row.addView(dot)
-            row.addView(titleTv)
-            row.addView(pctTv)
-            binding.layoutMonthlyGenreList.addView(row)
-        }
-    }
-
-    private fun formatDataUsage(bytes: Long): String {
-        if (bytes <= 0L) return Tr.s(R.string.s_c60e8aa)
-        val gb = bytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
-        return if (gb >= 1.0) {
-            Tr.s(R.string.fmt_gb, String.format(java.util.Locale.US, "%.1f", gb))
-        } else {
-            val mb = (bytes / (1024L * 1024L)).coerceAtLeast(1L)
-            Tr.s(R.string.s_7c690f1, mb)
         }
     }
 

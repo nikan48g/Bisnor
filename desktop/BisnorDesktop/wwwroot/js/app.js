@@ -71,16 +71,6 @@ class BisnorApp {
         this.subtitleName = "";
         this.subtitleVisible = true;
         
-        // Watch analytics state
-        // Real local activity only. Never seed demo statistics.
-        this.analytics = Object.assign({
-            watchMinutes: 0,
-            moviesWatched: 0,
-            seriesWatched: 0,
-            episodesCompleted: 0,
-            completedMovieIds: [],
-            completedSeriesIds: []
-        }, JSON.parse(localStorage.getItem("bisnor_analytics") || "{}"));
     }
 
     init() {
@@ -119,7 +109,6 @@ class BisnorApp {
         }
 
         window.addEventListener("popstate", () => this.handleHistoryPop());
-        this.setupHeatmapResize();
     }
 
     // --- History / back-button routing (Android back parity) ---
@@ -168,19 +157,6 @@ class BisnorApp {
         if (video && !video.paused) video.pause();
     }
 
-    setupHeatmapResize() {
-        const container = document.getElementById("profile-heatmap");
-        if (!container || typeof ResizeObserver === "undefined") return;
-        let lastWidth = 0;
-        const observer = new ResizeObserver(entries => {
-            const width = Math.round(entries[0]?.contentRect?.width || 0);
-            if (!width || Math.abs(width - lastWidth) < 8) return;
-            lastWidth = width;
-            this.renderHeatmap();
-        });
-        observer.observe(container);
-    }
-
     loadTaste() {
         try {
             const stored = JSON.parse(localStorage.getItem(this.tasteStorageKey) || "{}");
@@ -204,7 +180,7 @@ class BisnorApp {
         text("platform-brand-badge", "نسخه وب • PWA برای iOS");
         text("downloads-setting-title", "مدیریت دانلودهای مرورگر");
         text("about-platform-title", "نسخه وب (Bisnor PWA)");
-        text("about-version", "نسخه 5.5.0 • نصب‌پذیر روی iOS، اندروید و ویندوز");
+        text("about-version", "نسخه 6.0.0 • نصب‌پذیر روی iOS، اندروید و ویندوز");
         text("detail-external-player-label", "پخش با VLC");
         text("player-error-desc", "این فرمت در مرورگر فعلی قابل کدگشایی نیست. می‌توانید فایل را دانلود کنید یا کیفیت دیگری را انتخاب کنید.");
     }
@@ -661,7 +637,6 @@ class BisnorApp {
                 if (!video.duration || video.paused) return;
                 const now = Date.now();
                 if (now - lastTick >= 5000) {
-                    const deltaMinutes = lastTick ? Math.min((now - lastTick) / 60000, 0.2) : 0;
                     lastTick = now;
                     const media = this.activeMedia;
                     if (media && media.id) {
@@ -676,15 +651,11 @@ class BisnorApp {
                             updatedAt: now
                         });
                     }
-                    if (deltaMinutes > 0) {
-                        this.recordWatchActivity(deltaMinutes, media?.id, media?.type === "serie" || media?.isSeries ? "series" : "movie", false);
-                    }
                 }
             });
             video.addEventListener("ended", () => {
                 if (playPauseBtn) playPauseBtn.textContent = "▶️";
                 const media = this.activeMedia;
-                this.recordWatchActivity(0, media?.id, media?.type === "serie" || media?.isSeries ? "series" : "movie", true);
                 if (media?.id) {
                     this.taste.watched = this.taste.watched || {};
                     this.taste.watched[String(media.id)] = Date.now();
@@ -721,6 +692,8 @@ class BisnorApp {
         // Profile shortcuts (Android profile screen)
         document.getElementById("btn-profile-settings")?.addEventListener("click", () => this.showSettingsScreen());
         document.getElementById("profile-row-settings")?.addEventListener("click", () => this.showSettingsScreen());
+        document.getElementById("profile-security")?.addEventListener("click", () => this.configureTotp());
+        document.getElementById("btn-auth-recover")?.addEventListener("click", () => this.recoverPassword());
         document.getElementById("profile-row-account")?.addEventListener("click", () => this.openAccountArea());
         document.getElementById("btn-profile-login")?.addEventListener("click", () => this.openAccountArea());
         document.getElementById("profile-row-downloads")?.addEventListener("click", () => this.openDownloads());
@@ -2610,7 +2583,6 @@ class BisnorApp {
     }
 
     closePlayerModal() {
-        this.renderHeatmap();
         this.renderContinueWatching();
         this.streamQueue = [];
         this.clearStreamWatchdog();
@@ -2794,6 +2766,7 @@ class BisnorApp {
         const username = window.supabaseAuth.getUsername();
         const avatarId = window.supabaseAuth.getAvatarId();
         const isLoggedIn = window.supabaseAuth.isLoggedIn();
+        document.getElementById("profile-security").hidden = !isLoggedIn;
 
         const char = CHARACTERS.find(c => c.id === avatarId) || CHARACTERS[0];
         const avatarSrc = isLoggedIn
@@ -2850,30 +2823,9 @@ class BisnorApp {
         if (profileLogoutDivider) profileLogoutDivider.style.display = isLoggedIn ? "block" : "none";
 
         const version = document.getElementById("profile-version");
-        if (version) version.textContent = "v5.5.0";
+        if (version) version.textContent = "v6.0.0";
 
-        this.renderAnalytics();
-        this.renderHeatmap();
         this.renderContinueWatching();
-    }
-
-    renderAnalytics() {
-        const hours = this.analytics.watchMinutes / 60;
-        const setText = (id, value) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = value;
-        };
-        setText("profile-stat-movies", this.toPersianNumber(this.analytics.moviesWatched || 0));
-        setText("profile-stat-series", this.toPersianNumber(this.analytics.seriesWatched || 0));
-        setText("profile-stat-hours", this.toPersianNumber(Math.floor(hours)));
-
-        setText("stat-watch-hours", `${hours.toFixed(1)} ساعت`);
-        setText("metric-movie-hours", `${this.analytics.moviesWatched || 0} فیلم`);
-        setText("metric-series-hours", `${this.analytics.episodesCompleted || 0} قسمت`);
-    }
-
-    toPersianNumber(value) {
-        return String(value).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
     }
 
     renderDetailBadges(media) {
@@ -2929,104 +2881,6 @@ class BisnorApp {
             .replace(/(?:زیرنویس\s*چسبیده\s*پارسی|زیرنویس\s*فارسی|دوبله\s*فارسی)\s*$/g, "")
             .replace(/\s+/g, " ")
             .trim();
-    }
-
-    /** Records real elapsed playback. Called from the video timeupdate loop only. */
-    recordWatchActivity(minutes, mediaId, mediaType, completed) {
-        if (!(minutes > 0) && !completed) return;
-        if (minutes > 0) {
-            this.analytics.watchMinutes = (this.analytics.watchMinutes || 0) + minutes;
-        }
-
-        // Genuine activity log used by the heatmap.
-        const events = JSON.parse(localStorage.getItem("bisnor_watch_events") || "[]");
-        events.push({ ts: Date.now(), minutes: Math.min(minutes, 30) });
-        localStorage.setItem("bisnor_watch_events", JSON.stringify(events.slice(-2000)));
-
-        if (completed && mediaId) {
-            if (mediaType === "series") {
-                this.analytics.episodesCompleted = (this.analytics.episodesCompleted || 0) + 1;
-                this.analytics.completedSeriesIds = Array.from(new Set([...(this.analytics.completedSeriesIds || []), String(mediaId)]));
-                this.analytics.seriesWatched = this.analytics.completedSeriesIds.length;
-            } else {
-                this.analytics.completedMovieIds = Array.from(new Set([...(this.analytics.completedMovieIds || []), String(mediaId)]));
-                this.analytics.moviesWatched = this.analytics.completedMovieIds.length;
-            }
-        }
-
-        localStorage.setItem("bisnor_analytics", JSON.stringify(this.analytics));
-        this.renderAnalytics();
-    }
-
-    loadWatchEvents() {
-        try {
-            return JSON.parse(localStorage.getItem("bisnor_watch_events") || "[]");
-        } catch (_) {
-            return [];
-        }
-    }
-
-    renderHeatmap() {
-        const container = document.getElementById("profile-heatmap");
-        if (!container) return;
-        const events = this.loadWatchEvents();
-        const byDay = new Map();
-        events.forEach(e => {
-            if (!e || !e.ts) return;
-            const d = new Date(e.ts);
-            d.setHours(0, 0, 0, 0);
-            const key = d.getTime();
-            byDay.set(key, (byDay.get(key) || 0) + (Number(e.minutes) || 0));
-        });
-
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        // Android parity: the week count follows the available width, so tablets
-        // get a dense grid that fills the whole card instead of a stretched one.
-        const gap = 3;
-        const available = Math.max(container.clientWidth || container.parentElement?.clientWidth || 320, 200);
-        const targetCell = 18;
-        const weeks = Math.max(17, Math.min(53, Math.floor((available + gap) / (targetCell + gap))));
-        const cellSize = Math.max(8, (available - gap * (weeks - 1)) / weeks);
-
-        // Align the grid to Saturday (start of the Iranian week).
-        const daysSinceSaturday = (today.getDay() + 1) % 7;
-        const start = new Date(today.getTime() - (daysSinceSaturday + (weeks - 1) * 7) * 86400000);
-
-        container.replaceChildren();
-        container.style.gridTemplateColumns = `repeat(${weeks}, ${cellSize}px)`;
-        container.style.gridTemplateRows = `repeat(7, ${cellSize}px)`;
-        container.style.gap = `${gap}px`;
-
-        let totalMinutes = 0;
-        for (let week = 0; week < weeks; week++) {
-            for (let day = 0; day < 7; day++) {
-                const date = new Date(start.getTime() + (week * 7 + day) * 86400000);
-                const cell = document.createElement("i");
-                cell.className = "heat-cell";
-                if (date > today) {
-                    cell.classList.add("empty");
-                } else {
-                    const minutes = byDay.get(date.getTime()) || 0;
-                    totalMinutes += minutes;
-                    const level = minutes <= 0 ? 0 : minutes < 15 ? 1 : minutes < 45 ? 2 : minutes < 90 ? 3 : 4;
-                    cell.classList.add(`level-${level}`);
-                    cell.title = `${minutes} دقیقه • ${date.toLocaleDateString("fa-IR")}`;
-                }
-                container.appendChild(cell);
-            }
-        }
-
-        const rangeLabel = document.getElementById("profile-heatmap-range");
-        if (rangeLabel) rangeLabel.textContent = `${this.toPersianNumber(weeks)} هفته اخیر`;
-
-        const total = document.getElementById("profile-heatmap-total");
-        if (total) {
-            total.textContent = totalMinutes <= 0
-                ? "هنوز فعالیتی ثبت نشده"
-                : `در بازه اخیر: ${this.toPersianNumber(Math.floor(totalMinutes / 60))} ساعت و ${this.toPersianNumber(Math.floor(totalMinutes % 60))} دقیقه`;
-        }
     }
 
     loadPlaybackProgress() {
@@ -3213,6 +3067,8 @@ class BisnorApp {
 
     toggleAuthMode() {
         this.authMode = this.authMode === "login" ? "signup" : "login";
+        document.getElementById("auth-totp-signup-label").hidden = this.authMode !== "signup";
+        document.getElementById("btn-auth-recover").hidden = this.authMode !== "login";
         const title = document.getElementById("auth-title");
         const sub = document.getElementById("auth-subtitle");
         const submitBtn = document.getElementById("btn-submit-auth");
@@ -3237,19 +3093,134 @@ class BisnorApp {
         const password = document.getElementById("auth-password")?.value || "";
         const currentAvatar = window.supabaseAuth.getAvatarId();
 
-        let result;
-        if (this.authMode === "login") {
-            result = await window.supabaseAuth.login(username, password);
-        } else {
-            result = await window.supabaseAuth.signup(username, password, currentAvatar);
-        }
-
-        if (result.success) {
-            alert(result.message);
+        const register = this.authMode === "signup";
+        const setup = register && document.getElementById("auth-totp-signup").checked;
+        const button = document.getElementById("btn-submit-auth");
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const result = register
+                ? await window.supabaseAuth.signup(username, password, currentAvatar)
+                : await window.supabaseAuth.login(username, password, () => this.askTotp());
+            if (!result.success) {
+                if (!result.cancelled) alert(result.message);
+                return;
+            }
+            document.getElementById("auth-password").value = "";
             this.closeAuthModal();
             this.loadProfile();
-        } else {
-            alert(`خطا: ${result.message}`);
+            if (setup) await this.configureTotp();
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    securityDialog(title, message, fields = [], values = "", enrollment = null) {
+        const dialog = document.getElementById("account-security-dialog");
+        if (dialog.open) return Promise.resolve(null);
+        document.getElementById("account-security-title").textContent = title;
+        document.getElementById("account-security-message").textContent = message;
+        const preview = document.getElementById("account-security-values");
+        preview.textContent = values;
+        preview.hidden = !values;
+        const qr = document.getElementById("account-security-qr");
+        const copy = document.getElementById("account-security-copy");
+        const copyStatus = document.getElementById("account-security-copy-status");
+        const markup = enrollment?.qr_code || "";
+        const embeddedSvg = markup.startsWith("data:image/svg+xml;utf-8,")
+            ? markup.slice("data:image/svg+xml;utf-8,".length) : markup;
+        if (embeddedSvg.startsWith("<svg")) qr.src = "data:image/svg+xml," + encodeURIComponent(embeddedSvg);
+        else if (/^data:image\/svg\+xml;utf-8,%3csvg/i.test(markup)) qr.src = markup;
+        qr.hidden = !qr.hasAttribute("src");
+        copy.hidden = !enrollment?.secret;
+        copy.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(enrollment.secret);
+                copyStatus.textContent = "کلید کپی شد.";
+            } catch (_) {
+                const selection = window.getSelection();
+                if (selection) {
+                    const range = document.createRange();
+                    range.selectNodeContents(preview);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+                copyStatus.textContent = "کلید انتخاب شد. آن را با گزینهٔ کپی مرورگر بردار.";
+            }
+        };
+        const container = document.getElementById("account-security-fields");
+        const inputs = fields.map(({ caption, type, value = "", numeric = false }) => {
+            const label = document.createElement("label");
+            label.className = "input-field";
+            const input = document.createElement("input");
+            input.type = type;
+            input.value = value;
+            input.required = true;
+            if (numeric) {
+                input.inputMode = "numeric";
+                input.autocomplete = "one-time-code";
+                input.pattern = "[0-9]{6}";
+            }
+            if (type === "password") input.autocomplete = "new-password";
+            label.append(caption, input);
+            container.append(label);
+            return input;
+        });
+        dialog.returnValue = "";
+        return new Promise(resolve => {
+            dialog.addEventListener("close", () => {
+                const result = dialog.returnValue === "submit" ? inputs.map(input => input.value) : null;
+                container.replaceChildren();
+                preview.textContent = "";
+                copyStatus.textContent = "";
+                copy.onclick = null;
+                qr.removeAttribute("src");
+                qr.hidden = true;
+                resolve(result);
+            }, { once: true });
+            dialog.showModal();
+        });
+    }
+
+    async askTotp(enrollment = null) {
+        const code = await this.securityDialog("تأیید دومرحله‌ای",
+            enrollment ? "QR را با Google Authenticator اسکن کن یا کلید را دستی وارد کن. سپس کد شش‌رقمی را بنویس." : "کد فعلی برنامهٔ Authenticator را وارد کن.",
+            [{ caption: "کد شش‌رقمی", type: "text", numeric: true }], enrollment?.secret || "", enrollment);
+        return code?.[0] || null;
+    }
+
+    async configureTotp() {
+        const button = document.getElementById("profile-security");
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const result = await window.supabaseAuth.setupTotpAndIssueCodes(enrollment => this.askTotp(enrollment));
+            if (result.codes) {
+                await this.securityDialog("کدهای یک‌بارمصرف بازیابی",
+                    "کدها را جای امن ذخیره کن. ساخت کدهای تازه، کدهای قبلی را باطل می‌کند.", [], result.codes.join("\n"));
+            } else if (result.error) {
+                alert(result.error);
+            }
+        } catch (_) {
+            alert("ارتباط با سرور امنیت حساب برقرار نشد.");
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async recoverPassword() {
+        const details = await this.securityDialog("بازیابی رمز عبور",
+            "یکی از کدهای یک‌بارمصرفی را که قبلاً ذخیره کردی وارد کن.", [
+                { caption: "نام کاربری", type: "text", value: document.getElementById("auth-username").value },
+                { caption: "کد بازیابی", type: "text" },
+                { caption: "رمز عبور جدید", type: "password" }
+            ]);
+        if (!details) return;
+        try {
+            const ok = await window.supabaseAuth.recoverPassword(...details);
+            alert(ok ? "رمز تغییر کرد. با رمز تازه وارد شو." : "بازیابی انجام نشد. اطلاعات را بررسی کن.");
+        } catch (_) {
+            alert("ارتباط با سرور امنیت حساب برقرار نشد.");
         }
     }
 
